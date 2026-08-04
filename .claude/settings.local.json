@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(python --version)",
+      "PowerShell(python -c \"import sklearn, numpy; print\\('sklearn', sklearn.__version__\\); print\\('numpy', numpy.__version__\\)\")",
+      "PowerShell(Test-Path \"$env:USERPROFILE\\\\AppData\\\\Local\\\\Programs\\\\anaconda3\\\\python.exe\"; Get-ChildItem \"$env:USERPROFILE\\\\AppData\\\\Local\\\\Programs\\\\anaconda3\" -ErrorAction SilentlyContinue | Select-Object Name)",
+      "PowerShell(Get-ChildItem \"$env:USERPROFILE\\\\AppData\\\\Local\\\\Programs\\\\anaconda3\" -Force -ErrorAction SilentlyContinue | Select-Object Name, LinkType, Target)",
+      "PowerShell($p = \"$env:USERPROFILE\\\\AppData\\\\Local\\\\Programs\\\\anaconda3\"; Write-Output \"Path: $p\"; if \\(Test-Path $p\\) { Get-ChildItem -LiteralPath $p -Force | Format-Table Name,Length -AutoSize } else { Write-Output \"does not exist\" })",
+      "Bash(python -c ' *)",
+      "Bash(/c/ProgramData/anaconda3/python.exe -c ' *)",
+      "Bash(\"/c/ProgramData/anaconda3/python.exe\" -m jupyter nbconvert --to notebook --execute \"First Tests.ipynb\" --output \"First Tests.executed.ipynb\")"
+    ]
+  }
+}
