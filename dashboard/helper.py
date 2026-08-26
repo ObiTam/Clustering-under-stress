@@ -1,19 +1,3 @@
-"""
-clustering_core.py
-==================
-
-Parameterised single-dataset generators, clustering algorithms, and evaluation
-metrics for the "Clustering Metrics Under Stress" dashboard.
-
-The generators here are the interactive, single-instance counterparts of the
-3x3 dataset families in the dissertation notebook. Instead of baking the
-separation / noise / density conditions into a fixed grid, each family is
-exposed as one function whose knobs the dashboard drives live.
-
-The clustering and metric code is lifted directly from the notebook so the
-numbers the dashboard shows match the numbers in the write-up.
-"""
-
 import os
 import warnings
 
@@ -30,13 +14,12 @@ from sklearn.metrics import (
     adjusted_rand_score, normalized_mutual_info_score,
 )
 
-# hdbscan's reference DBCV implementation (Moulavi et al., 2014)
 from hdbscan.validity import validity_index as dbcv_score
 
 os.environ.setdefault("OMP_NUM_THREADS", "2")  # KMeans/MKL leak workaround
 
 # --------------------------------------------------------------------------- #
-# Global defaults (mirror the notebook)
+# Global defaults
 # --------------------------------------------------------------------------- #
 SEED = 12
 SAMPLES = 400
@@ -47,8 +30,6 @@ ALGORITHM_NAMES = ["KMeans", "Spectral", "OPTICS", "HDBSCAN", "Agglomerative", "
 INTERNAL_METRICS = ["Silhouette", "Davies-Bouldin", "Calinski-Harabasz", "Dunn", "DBCV"]
 EXTERNAL_METRICS = ["ARI", "NMI"]
 
-# Higher-is-better direction for each internal metric (Davies-Bouldin is the
-# only lower-is-better one). Used by the UI to hint interpretation.
 METRIC_DIRECTION = {
     "Silhouette": "higher",
     "Davies-Bouldin": "lower",
@@ -61,7 +42,7 @@ METRIC_DIRECTION = {
 
 
 # --------------------------------------------------------------------------- #
-# Noise helper (verbatim from notebook)
+# Noise helper
 # --------------------------------------------------------------------------- #
 def add_noise(features, labels, n_noise, seed=SEED):
     """Add uniformly distributed random background noise to a dataset.
@@ -236,7 +217,7 @@ DATASET_FAMILIES = {
                "Per-cluster standard deviation"),
             _p("n_noise", "Background noise pts", 0, 400, 10, 0,
                "Uniform noise points labelled -1"),
-            _p("seed", "Seed", 0, 100, 1, 12, "Random seed"),
+            _p("seed", "Seed", 0, 100, 1, SEED, "Random seed"),
         ],
     },
     "moons": {
@@ -254,7 +235,7 @@ DATASET_FAMILIES = {
                "Rescales the whole structure"),
             _p("n_noise", "Background noise pts", 0, 400, 10, 0,
                "Uniform noise points labelled -1"),
-            _p("seed", "Seed", 0, 100, 1, 12, "Random seed"),
+            _p("seed", "Seed", 0, 100, 1, SEED, "Random seed"),
         ],
     },
     "lines": {
@@ -270,7 +251,7 @@ DATASET_FAMILIES = {
                "Line thickness as a fraction of length"),
             _p("n_noise", "Background noise pts", 0, 400, 10, 0,
                "Uniform noise points labelled -1"),
-            _p("seed", "Seed", 0, 100, 1, 12, "Random seed"),
+            _p("seed", "Seed", 0, 100, 1, SEED, "Random seed"),
         ],
     },
     "rings": {
@@ -307,7 +288,7 @@ def generate_dataset(family_key, params):
 
 
 # --------------------------------------------------------------------------- #
-# Clusterers (verbatim from notebook)
+# Clusterers 
 # --------------------------------------------------------------------------- #
 def make_clusterers(n_clusters, min_samples=MIN_CLUSTER_SIZE, seed=SEED):
     """Fresh clusterer instances for a given cluster count."""
@@ -330,7 +311,7 @@ def run_algorithm(features, algorithm, n_clusters, min_samples=MIN_CLUSTER_SIZE,
 
 
 # --------------------------------------------------------------------------- #
-# Metrics (verbatim from notebook)
+# Metrics 
 # --------------------------------------------------------------------------- #
 def dunn_index(features, labels):
     """Dunn (1974) index. Noise points (-1) are dropped first."""
@@ -350,7 +331,6 @@ def dunn_index(features, labels):
     )
     return inter / diam
 
-
 def dbcv_safe(features, labels):
     """DBCV via hdbscan.validity.validity_index. NaN if < 2 non-noise clusters."""
     if len(np.unique(labels[labels != -1])) < 2:
@@ -361,7 +341,6 @@ def dbcv_safe(features, labels):
             return dbcv_score(features.astype(np.float64), labels)
         except (ValueError, ZeroDivisionError):
             return np.nan
-
 
 def internal_metrics(features, predictions):
     """Silhouette, Davies-Bouldin, Calinski-Harabasz (each a
@@ -393,7 +372,6 @@ def internal_metrics(features, predictions):
         "DBCV": dbcv_safe(features, predictions),
     }
 
-
 def external_metrics(true_labels, predictions):
     """ARI and NMI, with true-noise points dropped before scoring."""
     n = len(true_labels)
@@ -408,7 +386,6 @@ def external_metrics(true_labels, predictions):
     return {"ARI": ari, "NMI": nmi,
             "True Noise %": true_noise_pct, "Pred Noise %": pred_noise_pct}
 
-
 def evaluate_clustering(features, true_labels, predictions):
     """Combine internal and external metrics into one dict."""
     return {**internal_metrics(features, predictions),
@@ -416,7 +393,7 @@ def evaluate_clustering(features, true_labels, predictions):
 
 
 # --------------------------------------------------------------------------- #
-# Display formatting (from notebook, lightly adapted for HTML)
+# Display formatting 
 # --------------------------------------------------------------------------- #
 def _fmt1(v):
     return "NaN" if (v is None or (isinstance(v, float) and np.isnan(v))) else f"{v:.3f}"

@@ -2,7 +2,7 @@
 Clustering Metrics Under Stress — Interactive Dashboard
 =======================================================
 
-A Dash app for driving the dissertation's clustering experiments live:
+A Dash app for clustering experiments live:
 
   * pick a 2D dataset family (Gaussian Blobs, Moons, Lines, Rings)
   * reshape it with family-specific sliders (separation, spread, noise, ...)
@@ -98,7 +98,7 @@ def slider_row(spec):
             tooltip={"placement": "bottom", "always_visible": False},
         ),
         html.Div(spec["help"], style={"fontSize": "11px", "color": MUTED,
-                                      "marginTop": "-6px", "marginBottom": "6px"}),
+                                      "marginTop": "6px", "marginBottom": "6px"}),
     ], style={"marginBottom": "14px"})
 
 
@@ -453,4 +453,4 @@ def update(family, param_values, param_ids, algorithm, k, mcs, view_mode):
 
 
 if __name__ == "__main__":
-    app.run(debug=False, port=8050)
+    app.run(debug=True, port=8050)
