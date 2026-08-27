@@ -126,6 +126,7 @@ app.layout = html.Div(style={
 
         # ---------------- Left: controls ----------------
         html.Div(style={**CARD, "position": "sticky", "top": "16px"}, children=[
+            # Dataset controls
             html.Div("DATASET", style={"fontSize": "11px", "fontWeight": 700,
                                        "color": MUTED, "letterSpacing": ".08em"}),
             dcc.Dropdown(id="family", options=family_options(), value=DEFAULT_FAMILY,
@@ -138,6 +139,7 @@ app.layout = html.Div(style={
             html.Hr(style={"border": "none", "borderTop": f"1px solid {LINE}",
                            "margin": "12px 0"}),
 
+            # Clustering controls
             html.Div("CLUSTERING", style={"fontSize": "11px", "fontWeight": 700,
                                           "color": MUTED, "letterSpacing": ".08em",
                                           "marginBottom": "8px"}),
@@ -237,10 +239,10 @@ app.layout = html.Div(style={
 # Callback: render family-specific sliders + reset k / description
 # --------------------------------------------------------------------------- #
 @app.callback(
-    Output("param-container", "children"),
-    Output("n-clusters", "value"),
-    Output("family-desc", "children"),
-    Input("family", "value"),
+    Output("param-container", "children"), # parameters for the selected dataset family
+    Output("n-clusters", "value"), # reset k to the default for the selected family
+    Output("family-desc", "children"), # description of the selected family
+    Input("family", "value"), # dataset family selected
 )
 def render_params(family):
     fam = cc.DATASET_FAMILIES[family]
@@ -403,6 +405,22 @@ def scatter_figure(X, labels, title):
     return fig
 
 
+# Algorithms that take a cluster count k vs. those that take a min cluster size.
+K_BASED_ALGORITHMS = {"KMeans", "Spectral", "Agglomerative", "GMM"}
+
+
+# Enable/disable the k / min-cluster-size inputs depending on which parameter
+# the selected algorithm actually uses.
+@app.callback(
+    Output("n-clusters", "disabled"),
+    Output("min-cluster-size", "disabled"),
+    Input("algorithm", "value"),
+)
+def toggle_cluster_inputs(algorithm):
+    uses_k = algorithm in K_BASED_ALGORITHMS
+    return not uses_k, uses_k
+
+
 # --------------------------------------------------------------------------- #
 # Main callback
 # --------------------------------------------------------------------------- #
@@ -453,4 +471,4 @@ def update(family, param_values, param_ids, algorithm, k, mcs, view_mode):
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8050)
+    app.run(debug=False, port=8050)
