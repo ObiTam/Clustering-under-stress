@@ -196,6 +196,91 @@ def gen_rings(n_samples=SAMPLES, inner_offset_fraction=0.0, ring_width=0.30,
 
 
 # --------------------------------------------------------------------------- #
+# 3D generators
+# --------------------------------------------------------------------------- #
+# Fixed geometry for the Planes / Cylinder / Torus family (from the notebook).
+_PLANE_R   = 6.0    # disk radius for both planes
+_CYL_R     = 0.8    # cylinder surface radius
+_TORUS_MAJ = 4.5    # torus major radius (Z-axis -> tube centre)
+_TORUS_MIN = 0.40   # torus minor (tube) radius
+
+
+def gen_shapes_3d(n_samples=SAMPLES, plane_z=4.5, cyl_half_height=3.0,
+                  tilt_deg=10.0, thickness=1.0, n_noise=0, seed=SEED):
+    """Planes / Cylinder / Torus - four nested 3D manifolds.
+
+    Labels: 0 = bottom plane, 1 = top plane, 2 = cylinder, 3 = torus.
+
+    plane_z is the vertical offset of each plane from the origin and
+    cyl_half_height the cylinder's extent along Z: lowering both packs the
+    structures together. thickness scales the Gaussian spread of every
+    surface, and tilt_deg rotates the top plane about the X axis.
+    """
+    rng = np.random.default_rng(seed)
+
+    def _plane(n, z_center, tilt=0.0, t=0.12):
+        """Uniform disk in XY with a small Gaussian Z-thickness."""
+        r = np.sqrt(rng.uniform(0, 1, n)) * _PLANE_R
+        theta = rng.uniform(0, 2 * np.pi, n)
+        x = r * np.cos(theta)
+        y = r * np.sin(theta)
+        # tilt rotates the plane around X: z-shift = tan(alpha) * y
+        z = z_center + np.tan(np.deg2rad(tilt)) * y + rng.normal(0, t, n)
+        return np.column_stack([x, y, z])
+
+    def _cylinder(n, half_height, t=0.12):
+        """Thin cylindrical shell of radius _CYL_R along Z."""
+        theta = rng.uniform(0, 2 * np.pi, n)
+        z = rng.uniform(-half_height, half_height, n)
+        r = _CYL_R + rng.normal(0, t, n)
+        return np.column_stack([r * np.cos(theta), r * np.sin(theta), z])
+
+    def _torus(n, t=0.06):
+        """Torus centred at the origin with its tube axis along Z."""
+        theta = rng.uniform(0, 2 * np.pi, n)
+        phi = rng.uniform(0, 2 * np.pi, n)
+        r = _TORUS_MIN + rng.normal(0, t, n)
+        x = (_TORUS_MAJ + r * np.cos(phi)) * np.cos(theta)
+        y = (_TORUS_MAJ + r * np.cos(phi)) * np.sin(theta)
+        z = r * np.sin(phi)
+        return np.column_stack([x, y, z])
+
+    n_per = max(int(n_samples) // 4, 2)
+    p1 = _plane(n_per, -plane_z, tilt=0.0,      t=0.12 * thickness)
+    p2 = _plane(n_per, +plane_z, tilt=tilt_deg, t=0.12 * thickness)
+    cy = _cylinder(n_per, cyl_half_height,      t=0.12 * thickness)
+    to = _torus(n_per,                          t=0.06 * thickness)
+
+    features = np.vstack([p1, p2, cy, to])
+    labels = np.concatenate([
+        np.full(n_per, 0), np.full(n_per, 1),
+        np.full(n_per, 2), np.full(n_per, 3),
+    ])
+    features, labels = add_noise(features, labels, n_noise, seed=seed)
+    return features, labels
+
+
+def gen_gaussian_blobs_3d(n_samples=SAMPLES, std=1.0, separation=6.0,
+                          n_noise=0, seed=SEED):
+    """Four Gaussian blobs on the vertices of a regular tetrahedron.
+
+    The convex 3D baseline: the shape every centroid-based method assumes.
+    """
+    tetra = np.array([
+        [ 1.0,  1.0,  1.0],
+        [ 1.0, -1.0, -1.0],
+        [-1.0,  1.0, -1.0],
+        [-1.0, -1.0,  1.0],
+    ]) / np.sqrt(3.0)
+    centres = separation * tetra
+    features, labels = make_blobs(
+        n_samples=n_samples, centers=centres, cluster_std=std, random_state=seed,
+    )
+    features, labels = add_noise(features, labels, n_noise, seed=seed)
+    return features, labels
+
+
+# --------------------------------------------------------------------------- #
 # Family registry: drives the UI. Each param is a slider spec.
 # --------------------------------------------------------------------------- #
 def _p(key, label, mn, mx, step, default, help=""):
@@ -270,7 +355,50 @@ DATASET_FAMILIES = {
             _p("seed", "Seed", 0, 100, 1, 12, "Random seed"),
         ],
     },
+
+    # ---------------------------- 3D families ---------------------------- #
+    "shapes3d": {
+        "label": "Planes \u00b7 Cylinder \u00b7 Torus",
+        "generator": gen_shapes_3d,
+        "n_clusters": 4,
+        "dim": 3,
+        "params": [
+            _p("n_samples", "Samples", 100, 1500, 50, 400, "Points before noise"),
+            _p("plane_z", "Plane separation", 1.0, 6.0, 0.1, 4.5,
+               "Vertical offset of each plane from the origin"),
+            _p("cyl_half_height", "Cylinder height", 1.0, 4.0, 0.1, 3.0,
+               "Half-extent of the cylinder along Z"),
+            _p("tilt_deg", "Top plane tilt", 0.0, 30.0, 1.0, 10.0,
+               "Rotation of the upper plane about the X axis"),
+            _p("thickness", "Surface thickness", 0.3, 3.0, 0.1, 1.0,
+               "Scales the Gaussian spread of every surface"),
+            _p("n_noise", "Background noise pts", 0, 400, 10, 0,
+               "Uniform noise points labelled -1"),
+            _p("seed", "Seed", 0, 100, 1, SEED, "Random seed"),
+        ],
+    },
+    "gaussian3d": {
+        "label": "Gaussian Blobs (3D)",
+        "generator": gen_gaussian_blobs_3d,
+        "n_clusters": 4,
+        "dim": 3,
+        "params": [
+            _p("n_samples", "Samples", 100, 1500, 50, 400, "Points before noise"),
+            _p("separation", "Separation", 1.0, 12.0, 0.5, 6.0,
+               "How far apart the four tetrahedral centres sit"),
+            _p("std", "Cluster spread (std)", 0.2, 3.0, 0.1, 1.0,
+               "Per-cluster standard deviation"),
+            _p("n_noise", "Background noise pts", 0, 400, 10, 0,
+               "Uniform noise points labelled -1"),
+            _p("seed", "Seed", 0, 100, 1, SEED, "Random seed"),
+        ],
+    },
 }
+
+
+def families_by_dim(dim):
+    """Family keys whose data lives in `dim` dimensions (2 or 3)."""
+    return [k for k, f in DATASET_FAMILIES.items() if f["dim"] == int(dim)]
 
 
 def generate_dataset(family_key, params):

@@ -20,7 +20,7 @@ from functools import lru_cache
 
 import numpy as np
 import plotly.graph_objects as go
-from dash import Dash, dcc, html, Input, Output, State, ALL, ctx
+from dash import Dash, dcc, html, Input, Output, State, ALL
 
 import helper as cc
 
@@ -102,11 +102,18 @@ def slider_row(spec):
     ], style={"marginBottom": "14px"})
 
 
-def family_options():
-    return [{"label": f["label"], "value": k} for k, f in cc.DATASET_FAMILIES.items()]
+def family_options(dim=2):
+    """Dataset dropdown options restricted to families of the given dimension."""
+    return [{"label": cc.DATASET_FAMILIES[k]["label"], "value": k}
+            for k in cc.families_by_dim(dim)]
 
 
+DEFAULT_DIM = 2
 DEFAULT_FAMILY = "gaussian"
+
+# Point-cloud colouring for a cluster id.
+def cluster_color(lbl):
+    return NOISE_COL if int(lbl) == -1 else CLUSTER_COLORS[int(lbl) % len(CLUSTER_COLORS)]
 
 app.layout = html.Div(style={
     "fontFamily": FONT, "background": BG, "minHeight": "100vh",
@@ -126,10 +133,23 @@ app.layout = html.Div(style={
 
         # ---------------- Left: controls ----------------
         html.Div(style={**CARD, "position": "sticky", "top": "16px"}, children=[
+            # Dimension switch
+            html.Div("PLOT DIMENSION", style={"fontSize": "11px", "fontWeight": 700,
+                                              "color": MUTED, "letterSpacing": ".08em"}),
+            dcc.RadioItems(
+                id="dim-mode",
+                options=[{"label": " 2D", "value": 2}, {"label": " 3D", "value": 3}],
+                value=DEFAULT_DIM, inline=True,
+                labelStyle={"marginRight": "16px", "fontSize": "13px",
+                            "cursor": "pointer"},
+                style={"marginTop": "6px", "marginBottom": "12px"},
+            ),
+
             # Dataset controls
             html.Div("DATASET", style={"fontSize": "11px", "fontWeight": 700,
                                        "color": MUTED, "letterSpacing": ".08em"}),
-            dcc.Dropdown(id="family", options=family_options(), value=DEFAULT_FAMILY,
+            dcc.Dropdown(id="family", options=family_options(DEFAULT_DIM),
+                         value=DEFAULT_FAMILY,
                          clearable=False, style={"marginTop": "6px", "marginBottom": "4px"}),
             html.Div(id="family-desc", style={"fontSize": "11px", "color": MUTED,
                                               "marginBottom": "14px"}),
@@ -240,7 +260,6 @@ app.layout = html.Div(style={
 # --------------------------------------------------------------------------- #
 @app.callback(
     Output("param-container", "children"), # parameters for the selected dataset family
-    Output("n-clusters", "value"), # reset k to the default for the selected family
     Output("family-desc", "children"), # description of the selected family
     Input("family", "value"), # dataset family selected
 )
@@ -248,7 +267,16 @@ def render_params(family):
     fam = cc.DATASET_FAMILIES[family]
     sliders = [slider_row(spec) for spec in fam["params"]]
     desc = f"{fam['dim']}D · natural cluster count = {fam['n_clusters']}"
-    return sliders, fam["n_clusters"], desc
+    return sliders, desc
+
+
+@app.callback(
+    Output("n-clusters", "value"),
+    Input("family", "value"),
+)
+def sync_k(family):
+    """Reset k to the family's natural cluster count when the dataset changes."""
+    return cc.DATASET_FAMILIES[family]["n_clusters"]
 
 
 # Echo each slider's live value next to its label.
@@ -377,31 +405,59 @@ def compare_table(family, params_items, k, mcs, y_true):
 # --------------------------------------------------------------------------- #
 # Scatter
 # --------------------------------------------------------------------------- #
-def scatter_figure(X, labels, title):
+def scatter_figure(X, labels, title, dim=2):
+    """2D scatter, or a rotatable 3D scatter when dim == 3."""
     fig = go.Figure()
-    uniq = np.unique(labels)
-    for lbl in uniq:
+    is_3d = int(dim) == 3 and X.shape[1] >= 3
+
+    for lbl in np.unique(labels):
         mask = labels == lbl
-        if lbl == -1:
-            fig.add_trace(go.Scatter(
-                x=X[mask, 0], y=X[mask, 1], mode="markers", name="noise (−1)",
-                marker=dict(size=6, color=NOISE_COL, symbol="x",
-                            line=dict(width=0)), hoverinfo="skip"))
+        noise = int(lbl) == -1
+        name = "noise (\u22121)" if noise else f"cluster {int(lbl)}"
+        col = cluster_color(lbl)
+        if is_3d:
+            fig.add_trace(go.Scatter3d(
+                x=X[mask, 0], y=X[mask, 1], z=X[mask, 2], mode="markers", name=name,
+                marker=dict(size=2.6 if noise else 3.2, color=col,
+                            opacity=0.55 if noise else 0.9,
+                            symbol="x" if noise else "circle",
+                            line=dict(width=0)),
+                hoverinfo="skip" if noise else "all"))
         else:
-            col = CLUSTER_COLORS[int(lbl) % len(CLUSTER_COLORS)]
             fig.add_trace(go.Scatter(
-                x=X[mask, 0], y=X[mask, 1], mode="markers", name=f"cluster {int(lbl)}",
-                marker=dict(size=7, color=col, opacity=0.85,
-                            line=dict(width=0.5, color="white"))))
-    fig.update_layout(
+                x=X[mask, 0], y=X[mask, 1], mode="markers", name=name,
+                marker=dict(size=6 if noise else 7, color=col,
+                            opacity=1.0 if noise else 0.85,
+                            symbol="x" if noise else "circle",
+                            line=dict(width=0) if noise
+                            else dict(width=0.5, color="white")),
+                hoverinfo="skip" if noise else "all"))
+
+    common = dict(
         margin=dict(l=10, r=10, t=6, b=10),
-        plot_bgcolor="white", paper_bgcolor="white",
+        paper_bgcolor="white",
         legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0, font=dict(size=11)),
         font=dict(family=FONT, color=INK, size=12),
-        xaxis=dict(showgrid=True, gridcolor="#f0f1f5", zeroline=False),
-        yaxis=dict(showgrid=True, gridcolor="#f0f1f5", zeroline=False,
-                   scaleanchor="x", scaleratio=1),  # equal aspect for 2D shape fidelity
     )
+    if is_3d:
+        axis = dict(showgrid=True, gridcolor="#e8eaf0", zeroline=False,
+                    showbackground=True, backgroundcolor="#fbfbfd",
+                    title="")
+        fig.update_layout(
+            scene=dict(xaxis=axis, yaxis=dict(axis), zaxis=dict(axis),
+                       # 'data' keeps the true proportions of the geometry
+                       aspectmode="data",
+                       camera=dict(eye=dict(x=1.45, y=1.45, z=0.85))),
+            uirevision="keep-camera",   # preserve rotation across recomputes
+            **common)
+    else:
+        fig.update_layout(
+            plot_bgcolor="white",
+            xaxis=dict(showgrid=True, gridcolor="#f0f1f5", zeroline=False),
+            yaxis=dict(showgrid=True, gridcolor="#f0f1f5", zeroline=False,
+                       scaleanchor="x", scaleratio=1),  # equal aspect in 2D
+            uirevision="keep-zoom",
+            **common)
     return fig
 
 
@@ -419,6 +475,38 @@ K_BASED_ALGORITHMS = {"KMeans", "Spectral", "Agglomerative", "GMM"}
 def toggle_cluster_inputs(algorithm):
     uses_k = algorithm in K_BASED_ALGORITHMS
     return not uses_k, uses_k
+
+
+# --------------------------------------------------------------------------- #
+# Dimension switch: restrict the dataset dropdown to families of that dimension
+# --------------------------------------------------------------------------- #
+@app.callback(
+    Output("family", "options"),
+    Output("family", "value"),
+    Input("dim-mode", "value"),
+    State("family", "value"),
+)
+def switch_dimension(dim, current):
+    opts = family_options(dim)
+    keys = [o["value"] for o in opts]
+    # Keep the current family if it already matches the chosen dimension.
+    value = current if current in keys else keys[0]
+    return opts, value
+
+
+def _params_from_inputs(family, param_values, param_ids):
+    """Slider values for the mounted sliders, falling back to spec defaults.
+
+    Guards the transition frame when the family changed but the sliders for the
+    new family have not been rendered yet.
+    """
+    fam = cc.DATASET_FAMILIES[family]
+    params = {spec["key"]: spec["default"] for spec in fam["params"]}
+    valid = set(params)
+    for pid, val in zip(param_ids or [], param_values or []):
+        if val is not None and pid["key"] in valid:
+            params[pid["key"]] = val
+    return params
 
 
 # --------------------------------------------------------------------------- #
@@ -440,14 +528,9 @@ def toggle_cluster_inputs(algorithm):
 )
 def update(family, param_values, param_ids, algorithm, k, mcs, view_mode):
     fam = cc.DATASET_FAMILIES[family]
+    dim = fam["dim"]
 
-    # Build params dict from whatever sliders are currently mounted; fall back
-    # to defaults for any not yet rendered (guards the family-switch transition).
-    params = {spec["key"]: spec["default"] for spec in fam["params"]}
-    for pid, val in zip(param_ids, param_values):
-        if val is not None and pid["key"] in params:
-            params[pid["key"]] = val
-
+    params = _params_from_inputs(family, param_values, param_ids)
     k = int(k) if k else fam["n_clusters"]
     mcs = int(mcs) if mcs else cc.MIN_CLUSTER_SIZE
     items = _params_items(params)
@@ -456,10 +539,10 @@ def update(family, param_values, param_ids, algorithm, k, mcs, view_mode):
     y_pred = _cached_prediction(family, items, algorithm, k, mcs)
 
     if view_mode == "true":
-        fig = scatter_figure(X, y_true, "True labels")
+        fig = scatter_figure(X, y_true, "True labels", dim=dim)
         caption = f"{fam['label']} — coloured by TRUE labels · {len(X)} points"
     else:
-        fig = scatter_figure(X, y_pred, "Predicted labels")
+        fig = scatter_figure(X, y_pred, "Predicted labels", dim=dim)
         caption = (f"{fam['label']} — coloured by {algorithm} PREDICTIONS · "
                    f"{cc.n_predicted_clusters(y_pred)} clusters found")
 
