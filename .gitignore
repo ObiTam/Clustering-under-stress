@@ -1,0 +1,29 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.env
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+*.nbconvert.ipynb
+*-checkpoint.ipynb
+
+# --- Generated experiment artefacts ---
+# Cached clusterer predictions; regenerated on demand by apply_clusterers()
+cache/
+
+# --- Editor / tooling ---
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# --- OS / OneDrive ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+~$*
