@@ -30,8 +30,12 @@ def _header(cols):
 
 
 def _num(value):
-    """Pull the comparable scalar from a metric value (with-noise for tuples)."""
-    return value[1] if isinstance(value, tuple) else value
+    """Pull the comparable scalar from a metric value (excl.-noise for tuples).
+
+    That is the leading number in the cell — the quality of the clusters a
+    method actually committed to, ignoring the points it discarded as noise.
+    """
+    return value[0] if isinstance(value, tuple) else value
 
 
 def internal_table(X, y_true, y_pred, algo):
