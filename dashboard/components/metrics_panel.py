@@ -91,13 +91,16 @@ def compare_table(family, params_key, k, mcs, y_true):
         res = cc.evaluate_clustering(X, y_true, pred)
         data[algo] = {"kpred": cc.n_predicted_clusters(pred), "res": res}
 
-    # Best value per metric column (respecting direction; ignore NaN).
+    # Best value per metric column (respecting direction; ignore NaN). Ties are
+    # compared at the 3-dp precision the cells are displayed at, so every
+    # algorithm showing the winning number is highlighted, not just the first.
     best = {}
     for mk in metric_keys:
-        vals = [(_num(data[a]["res"][mk]), a) for a in cc.ALGORITHM_NAMES
+        vals = [(round(_num(data[a]["res"][mk]), 3), a) for a in cc.ALGORITHM_NAMES
                 if not np.isnan(_num(data[a]["res"][mk]))]
         if vals:
-            best[mk] = (max if cc.METRIC_DIRECTION[mk] == "higher" else min)(vals)[1]
+            top = (max if cc.METRIC_DIRECTION[mk] == "higher" else min)(v for v, _ in vals)
+            best[mk] = {a for v, a in vals if v == top}
 
     rows = [_header(cols)]
     for algo in cc.ALGORITHM_NAMES:
@@ -106,7 +109,7 @@ def compare_table(family, params_key, k, mcs, y_true):
                  _cell(str(d["kpred"]), textAlign="right", color=theme.MUTED)]
         for mk in metric_keys:
             txt = cc.format_metric_cell(d["res"][mk])
-            hi = best.get(mk) == algo
+            hi = algo in best.get(mk, ())
             cells.append(_cell(txt, textAlign="right",
                                fontWeight=700 if hi else 400,
                                color=theme.ACCENT if hi else theme.INK,
