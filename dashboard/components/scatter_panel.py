@@ -1,0 +1,126 @@
+"""Scatter plot: the true/predicted colouring radio, the plot card, and its callback."""
+
+import numpy as np
+import plotly.graph_objects as go
+from dash import dcc, html, Input, Output, State, ALL
+
+import data_cache
+import helper as cc
+import ids
+import theme
+
+
+def sidebar_controls():
+    """Colouring radio (true vs predicted labels), for the sidebar."""
+    return html.Div([
+        html.Hr(style={"border": "none", "borderTop": f"1px solid {theme.LINE}",
+                       "margin": "14px 0 12px"}),
+        html.Div("SCATTER COLOURING", style={"fontSize": "11px", "fontWeight": 700,
+                                             "color": theme.MUTED, "letterSpacing": ".08em",
+                                             "marginBottom": "6px"}),
+        dcc.RadioItems(
+            id=ids.VIEW_MODE,
+            options=[{"label": " True labels", "value": "true"},
+                     {"label": " Predicted labels", "value": "pred"}],
+            value="true",
+            labelStyle={"display": "block", "fontSize": "13px", "margin": "3px 0",
+                        "cursor": "pointer"},
+        ),
+    ])
+
+
+def graph_card():
+    """The plot card, for the main column."""
+    return html.Div(style=theme.CARD, children=[
+        html.Div(id=ids.SCATTER_CAPTION,
+                 style={"fontSize": "13px", "fontWeight": 600, "marginBottom": "2px"}),
+        dcc.Loading(dcc.Graph(id=ids.SCATTER, config={"displModeBar": False},
+                              style={"height": "460px"}), type="dot", color=theme.ACCENT),
+    ])
+
+
+def scatter_figure(X, labels, dim=2):
+    """2D scatter, or a rotatable 3D scatter when dim == 3."""
+    fig = go.Figure()
+    is_3d = int(dim) == 3 and X.shape[1] >= 3
+
+    # One trace per cluster, so the legend and colours follow the labelling.
+    for lbl in np.unique(labels):
+        mask = labels == lbl
+        noise = int(lbl) == -1
+        name = "noise (−1)" if noise else f"cluster {int(lbl)}"
+        col = theme.cluster_color(lbl)
+        if is_3d:
+            fig.add_trace(go.Scatter3d(
+                x=X[mask, 0], y=X[mask, 1], z=X[mask, 2], mode="markers", name=name,
+                marker=dict(size=2.6 if noise else 3.2, color=col,
+                            opacity=0.55 if noise else 0.9,
+                            symbol="x" if noise else "circle",
+                            line=dict(width=0)),
+                hoverinfo="skip" if noise else "all"))
+        else:
+            fig.add_trace(go.Scatter(
+                x=X[mask, 0], y=X[mask, 1], mode="markers", name=name,
+                marker=dict(size=6 if noise else 7, color=col,
+                            opacity=1.0 if noise else 0.85,
+                            symbol="x" if noise else "circle",
+                            line=dict(width=0) if noise else dict(width=0.5, color="white")),
+                hoverinfo="skip" if noise else "all"))
+
+    common = dict(
+        margin=dict(l=10, r=10, t=6, b=10),
+        paper_bgcolor="white",
+        legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0, font=dict(size=11)),
+        font=dict(family=theme.FONT, color=theme.INK, size=12),
+    )
+    if is_3d:
+        axis = dict(showgrid=True, gridcolor="#e8eaf0", zeroline=False,
+                    showbackground=True, backgroundcolor="#fbfbfd", title="")
+        fig.update_layout(
+            scene=dict(xaxis=axis, yaxis=dict(axis), zaxis=dict(axis),
+                       aspectmode="data",  # keeps the true proportions of the geometry
+                       camera=dict(eye=dict(x=1.45, y=1.45, z=0.85))),
+            uirevision="keep-camera",   # preserve rotation across recomputes
+            **common)
+    else:
+        fig.update_layout(
+            plot_bgcolor="white",
+            xaxis=dict(showgrid=True, gridcolor="#f0f1f5", zeroline=False),
+            yaxis=dict(showgrid=True, gridcolor="#f0f1f5", zeroline=False,
+                       scaleanchor="x", scaleratio=1),  # equal aspect in 2D
+            uirevision="keep-zoom",
+            **common)
+    return fig
+
+
+def register_callbacks(app):
+    @app.callback(
+        Output(ids.SCATTER, "figure"),
+        Output(ids.SCATTER_CAPTION, "children"),
+        Input(ids.FAMILY, "value"),
+        Input({"type": ids.PARAM_TYPE, "key": ALL}, "value"),
+        State({"type": ids.PARAM_TYPE, "key": ALL}, "id"),
+        Input(ids.ALGORITHM, "value"),
+        Input(ids.N_CLUSTERS, "value"),
+        Input(ids.MIN_CLUSTER_SIZE, "value"),
+        Input(ids.VIEW_MODE, "value"),
+    )
+    def update_scatter(family, param_values, param_ids, algorithm, k, mcs, view_mode):
+        """Regenerate the dataset and redraw, colouring by true or predicted labels."""
+        fam = cc.DATASET_FAMILIES[family]
+        params = data_cache.params_from_slider_inputs(family, param_values, param_ids)
+        k, mcs = data_cache.resolve_clustering_params(family, k, mcs)
+        key = data_cache.params_key(params)
+
+        X, y_true = data_cache.get_dataset(family, key)
+
+        if view_mode == "true":
+            fig = scatter_figure(X, y_true, dim=fam["dim"])
+            caption = f"{fam['label']} — coloured by TRUE labels · {len(X)} points"
+        else:
+            y_pred = data_cache.get_prediction(family, key, algorithm, k, mcs)
+            fig = scatter_figure(X, y_pred, dim=fam["dim"])
+            caption = (f"{fam['label']} — coloured by {algorithm} PREDICTIONS · "
+                       f"{cc.n_predicted_clusters(y_pred)} clusters found")
+
+        return fig, caption
