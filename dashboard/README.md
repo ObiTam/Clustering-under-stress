@@ -40,6 +40,17 @@ alternatively visit on [website](https://clustering-under-stress.onrender.com/)
 
 ---
 
+## Finding your way around
+
+Two layers of explanation are built into the page, both driven by `docs.py`:
+
+- **Hover icons.** Every control, card heading and metric name carries a small `?`. Hovering (or tab-focusing) it explains what the control does, what a metric measures, its range and which direction is good.
+- **Help & guide.** The button in the top-right of the header opens a full overlay: what the dashboard is for, a five-step walkthrough, a reference entry for each of the six algorithms and each of the seven metrics — each with links to the relevant [scikit-learn](https://scikit-learn.org/stable/modules/clustering.html) documentation and [Wikipedia](https://en.wikipedia.org/wiki/Cluster_analysis) article — a note on reading the noise column, suggested experiments, and a glossary.
+
+The algorithm dropdown also prints a one-line description and reference links for whichever method is currently selected.
+
+---
+
 ## Controls
 
 | Control | Effect |
@@ -80,11 +91,14 @@ theme.py                Palette, fonts, card style, cluster colours
 ids.py                  Component id constants shared across modules
 data_cache.py           lru_cache'd dataset/prediction generation + input plumbing
 helper.py               The science: generators, clusterers, metrics, formatting
+docs.py                 Explanatory copy + scikit-learn / Wikipedia reference links
 components/
   dataset_controls.py   Dimension, family, family sliders
   clustering_controls.py Algorithm, k, min cluster size
   scatter_panel.py      Colouring radio, the plot, its callback
   metrics_panel.py      The three metric tables and their callback
+  help_panel.py         The "?" hover tooltips and the Help & guide overlay
+assets/tooltips.css     Tooltip and overlay styling (Dash serves assets/ itself)
 Requirements.txt
 ```
 

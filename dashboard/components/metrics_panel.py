@@ -8,9 +8,11 @@ import numpy as np
 from dash import dcc, html, Input, Output, State, ALL
 
 import data_cache
+import docs
 import helper as cc
-import ids  
+import ids
 import theme
+from components import help_panel
 
 
 def _cell(text, **style):
@@ -27,6 +29,22 @@ def _header(cols):
                                        "letterSpacing": ".05em",
                                        "borderBottom": f"2px solid {theme.LINE}"})
                     for i, c in enumerate(cols)])
+
+
+def _metric_tip(name):
+    """Full hover text for a metric, or None if it has no docs entry."""
+    meta = docs.METRICS.get(name)
+    return None if meta is None else f'{meta["short"]} {meta["long"]} ({meta["range"]}.)'
+
+
+def _metric_name(name, right=False):
+    """A metric's name plus a hover icon carrying its definition and range."""
+    tip = _metric_tip(name)
+    if tip is None:
+        return name
+    return html.Div([html.Span(name), help_panel.info(tip)],
+                    style={"display": "flex", "alignItems": "center",
+                           "justifyContent": "flex-end" if right else "flex-start"})
 
 
 def _num(value):
@@ -46,7 +64,7 @@ def internal_table(X, y_true, y_pred, algo):
     for m in cc.INTERNAL_METRICS:
         arrow = "↑" if cc.METRIC_DIRECTION[m] == "higher" else "↓"
         rows.append(html.Tr([
-            _cell(m, textAlign="left", fontWeight=600),
+            _cell(_metric_name(m), textAlign="left", fontWeight=600),
             _cell(arrow, textAlign="center", color=theme.MUTED, width="26px"),
             _cell(cc.format_metric_cell(gt[m]), textAlign="right", color=theme.MUTED),
             _cell(cc.format_metric_cell(pr[m]), textAlign="right", fontWeight=600),
@@ -59,18 +77,18 @@ def external_table(y_true, y_pred, algo):
     ext = cc.external_metrics(y_true, y_pred)
     rows = [_header(["Metric", algo])]
 
-    def score_row(name, val):
+    def score_row(name, key, val):
         # Green / amber / red banding, so a weak score reads at a glance.
         col = theme.INK
         if not np.isnan(val):
             col = theme.GOOD if val >= 0.75 else (theme.BAD if val < 0.4 else "#b45309")
         rows.append(html.Tr([
-            _cell(name, textAlign="left", fontWeight=600),
+            _cell(_metric_name(key), textAlign="left", fontWeight=600),
             _cell(cc._fmt1(val), textAlign="right", fontWeight=700, color=col),
         ]))
 
-    score_row("Adjusted Rand Index (ARI)", ext["ARI"])
-    score_row("Normalized Mutual Info (NMI)", ext["NMI"])
+    score_row("Adjusted Rand Index (ARI)", "ARI", ext["ARI"])
+    score_row("Normalized Mutual Info (NMI)", "NMI", ext["NMI"])
     rows.append(html.Tr([
         _cell("True noise %", textAlign="left", color=theme.MUTED),
         _cell(f'{ext["True Noise %"]:.1f}%', textAlign="right", color=theme.MUTED),
@@ -84,8 +102,17 @@ def external_table(y_true, y_pred, algo):
 
 def compare_table(family, params_key, k, mcs, y_true):
     """Every algorithm reclustered on the current dataset, best value per column."""
-    cols = ["Algorithm", "k pred", "Silhouette", "DBCV", "Dunn", "ARI", "NMI"]
     metric_keys = ["Silhouette", "DBCV", "Dunn", "ARI", "NMI"]
+    cols = [
+        "Algorithm",
+        html.Div(["k pred", help_panel.info(
+            "How many clusters this algorithm actually produced, ignoring noise. "
+            "For OPTICS and HDBSCAN this is discovered, not requested, so it can "
+            "differ from k.")],
+            style={"display": "flex", "alignItems": "center",
+                   "justifyContent": "flex-end"}),
+    ] + [_metric_name(mk, right=True)
+         for mk in metric_keys]
     X, _ = data_cache.get_dataset(family, params_key)
 
     # Refit each algorithm; get_prediction is cached, so repeats are free.
@@ -129,25 +156,34 @@ def layout():
         html.Div(style={"display": "grid", "gridTemplateColumns": "1.35fr 1fr", "gap": "18px"},
                  children=[
             html.Div(style=theme.CARD, children=[
-                html.Div("Internal metrics", style={"fontWeight": 700, "fontSize": "14px"}),
+                help_panel.label_with_info("Internal metrics",
+                                           docs.CONTROLS["internal_table"],
+                                           size="14px", weight=700),
                 html.Div("Cluster quality from geometry alone — no ground truth used. "
                          "Ground-truth column is the score the true labelling itself earns.",
                          style={"fontSize": "11px", "color": theme.MUTED, "margin": "2px 0 10px"}),
                 html.Div(id=ids.INTERNAL_TABLE),
-                html.Div("Shown as excl. noise (incl. noise) where a method labels "
-                         "points as noise (−1).",
-                         style={"fontSize": "10.5px", "color": theme.MUTED, "marginTop": "8px"}),
+                html.Div(style={"display": "flex", "alignItems": "center",
+                                "fontSize": "10.5px", "color": theme.MUTED,
+                                "marginTop": "8px"}, children=[
+                    html.Span("Shown as excl. noise (incl. noise) where a method "
+                              "labels points as noise (−1)."),
+                    help_panel.info(docs.CONTROLS["noise_note"]),
+                ]),
             ]),
             html.Div(style=theme.CARD, children=[
-                html.Div("External metrics", style={"fontWeight": 700, "fontSize": "14px"}),
+                help_panel.label_with_info("External metrics",
+                                           docs.CONTROLS["external_table"],
+                                           size="14px", weight=700),
                 html.Div("Agreement between predicted and true labels.",
                          style={"fontSize": "11px", "color": theme.MUTED, "margin": "2px 0 10px"}),
                 html.Div(id=ids.EXTERNAL_TABLE),
             ]),
         ]),
         html.Div(style=theme.CARD, children=[
-            html.Div("All algorithms on this dataset",
-                     style={"fontWeight": 700, "fontSize": "14px"}),
+            help_panel.label_with_info("All algorithms on this dataset",
+                                       docs.CONTROLS["compare_table"],
+                                       size="14px", weight=700),
             html.Div("Every algorithm reclustered on the current data. "
                      "Best value in each column is highlighted.",
                      style={"fontSize": "11px", "color": theme.MUTED, "margin": "2px 0 10px"}),

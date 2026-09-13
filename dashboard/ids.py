@@ -10,6 +10,7 @@ PARAM_VAL_TYPE = "param-val"  # pattern-matched id: {"type": PARAM_VAL_TYPE, "ke
 
 # Clustering controls (components/clustering_controls.py)
 ALGORITHM = "algorithm"
+ALGORITHM_DESC = "algorithm-desc"
 N_CLUSTERS = "n-clusters"
 MIN_CLUSTER_SIZE = "min-cluster-size"
 
@@ -17,6 +18,12 @@ MIN_CLUSTER_SIZE = "min-cluster-size"
 VIEW_MODE = "view-mode"
 SCATTER = "scatter"
 SCATTER_CAPTION = "scatter-caption"
+
+# Help overlay (components/help_panel.py)
+HELP_OPEN = "help-open"
+HELP_CLOSE = "help-close"
+HELP_DISMISS = "help-dismiss"
+HELP_OVERLAY = "help-overlay"
 
 # Metrics panel (components/metrics_panel.py)
 INTERNAL_TABLE = "internal-table"

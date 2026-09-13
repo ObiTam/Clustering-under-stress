@@ -1,0 +1,156 @@
+/* --------------------------------------------------------------- tooltips */
+.tip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 13px;
+    height: 13px;
+    margin-left: 5px;
+    border-radius: 50%;
+    border: 1px solid #e1e3ea;
+    color: #b4b8c3;
+    background: transparent;
+    font-size: 9px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: help;
+    user-select: none;
+    vertical-align: middle;
+    flex: none;
+    transition: color .12s ease, border-color .12s ease;
+}
+
+.tip:hover,
+.tip:focus {
+    border-color: #c9cbd6;
+    color: #6b7280;
+    outline: none;
+}
+
+.tip:focus-visible {
+    box-shadow: 0 0 0 2px #e5e7eb;
+}
+
+.tip-body {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 250px;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: #1a1c2c;
+    color: #f3f4f8;
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.45;
+    text-align: left;
+    text-transform: none;
+    letter-spacing: normal;
+    white-space: normal;
+    box-shadow: 0 6px 18px rgba(16, 24, 40, .22);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .12s ease;
+    z-index: 500;
+    pointer-events: none;
+}
+
+/* Pointer triangle, kept under the icon even when the bubble was clamped. */
+.tip-body::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: var(--tip-arrow, 50%);
+    margin-left: -5px;
+    border: 5px solid transparent;
+    border-top-color: #1a1c2c;
+}
+
+.tip-body-below::after {
+    top: auto;
+    bottom: 100%;
+    border-top-color: transparent;
+    border-bottom-color: #1a1c2c;
+}
+
+.tip:hover .tip-body,
+.tip:focus .tip-body {
+    opacity: 1;
+    visibility: visible;
+}
+
+.help-backdrop[hidden] { display: none; }
+
+.help-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 40, .45);
+    z-index: 1000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 20px;
+    overflow-y: auto;
+}
+
+/* Full-viewport click target that sits behind the sheet, so clicking the
+   dimmed area closes the overlay while clicks on the sheet do not. */
+.help-dismiss {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    cursor: default;
+}
+
+.help-sheet {
+    position: relative;
+    z-index: 1;
+    background: #fff;
+    border-radius: 14px;
+    max-width: 860px;
+    width: 100%;
+    padding: 26px 30px 30px;
+    box-shadow: 0 24px 60px rgba(16, 24, 40, .28);
+}
+
+.help-sheet h2 {
+    font-size: 20px;
+    margin: 26px 0 10px;
+    letter-spacing: -.2px;
+}
+
+.help-sheet h2:first-of-type { margin-top: 18px; }
+
+.help-sheet p { font-size: 13.5px; line-height: 1.6; margin: 0 0 10px; }
+
+.help-sheet a { color: #4f46e5; text-decoration: none; }
+.help-sheet a:hover { text-decoration: underline; }
+
+.help-close {
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    border-radius: 8px;
+    padding: 5px 12px;
+    font-size: 13px;
+    cursor: pointer;
+    color: #6b7280;
+}
+
+.help-close:hover { border-color: #4f46e5; color: #4f46e5; }
+
+.help-btn {
+    border: 1px solid #e5e7eb;
+    background: #fff;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    color: #4f46e5;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+}
+
+.help-btn:hover { border-color: #4f46e5; background: #eef0fe; }

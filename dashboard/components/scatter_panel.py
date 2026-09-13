@@ -5,9 +5,11 @@ import plotly.graph_objects as go
 from dash import dcc, html, Input, Output, State, ALL
 
 import data_cache
+import docs
 import helper as cc
 import ids
 import theme
+from components import help_panel
 
 
 def sidebar_controls():
@@ -15,9 +17,9 @@ def sidebar_controls():
     return html.Div([
         html.Hr(style={"border": "none", "borderTop": f"1px solid {theme.LINE}",
                        "margin": "14px 0 12px"}),
-        html.Div("SCATTER COLOURING", style={"fontSize": "11px", "fontWeight": 700,
-                                             "color": theme.MUTED, "letterSpacing": ".08em",
-                                             "marginBottom": "6px"}),
+        html.Div(help_panel.section_label("SCATTER COLOURING",
+                                          docs.CONTROLS["view_mode"]),
+                 style={"marginBottom": "6px"}),
         dcc.RadioItems(
             id=ids.VIEW_MODE,
             options=[{"label": " True labels", "value": "true"},
@@ -32,8 +34,15 @@ def sidebar_controls():
 def graph_card():
     """The plot card, for the main column."""
     return html.Div(style=theme.CARD, children=[
-        html.Div(id=ids.SCATTER_CAPTION,
-                 style={"fontSize": "13px", "fontWeight": 600, "marginBottom": "2px"}),
+        html.Div(style={"display": "flex", "alignItems": "center",
+                        "marginBottom": "2px"}, children=[
+            html.Div(id=ids.SCATTER_CAPTION,
+                     style={"fontSize": "13px", "fontWeight": 600}),
+            help_panel.info(
+                "Grey crosses are points the algorithm labelled as noise (-1). "
+                "Drag to pan or rotate, scroll to zoom, and click a legend entry "
+                "to hide that cluster."),
+        ]),
         dcc.Loading(dcc.Graph(id=ids.SCATTER, config={"displModeBar": False},
                               style={"height": "460px"}), type="dot", color=theme.ACCENT),
     ])
@@ -48,7 +57,7 @@ def scatter_figure(X, labels, dim=2):
     for lbl in np.unique(labels):
         mask = labels == lbl
         noise = int(lbl) == -1
-        name = "noise (−1)" if noise else f"cluster {int(lbl)}"
+        name = "noise (−1)" if noise else f"Cluster {int(lbl)}"
         col = theme.cluster_color(lbl)
         if is_3d:
             fig.add_trace(go.Scatter3d(

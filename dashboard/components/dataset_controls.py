@@ -2,9 +2,11 @@
 
 from dash import dcc, html, Input, Output, State, ALL
 
+import docs
 import helper as cc
 import ids
 import theme
+from components import help_panel
 
 DEFAULT_DIM = 2
 DEFAULT_FAMILY = "gaussian"
@@ -14,6 +16,14 @@ def _family_options(dim):
     """Dropdown options restricted to families of the given dimension."""
     return [{"label": cc.DATASET_FAMILIES[key]["label"], "value": key}
             for key in cc.families_by_dim(dim)]
+
+
+def _slider_tip(spec):
+    """Hover text for a slider: what it does, plus its range and default."""
+    return (f'{spec["help"]}. \n'
+            f'Range {spec["min"]:g} to {spec["max"]:g}, '
+            f'default {spec["default"]:g}\n. Every plot and metric below recomputes '
+            f'as you drag.')
 
 
 def _slider_row(spec):
@@ -27,11 +37,15 @@ def _slider_row(spec):
         value += marks_step
     return html.Div([
         html.Div(
-            style={"marginBottom": "6px"},
+            style={"marginBottom": "6px", "display": "flex", "alignItems": "center",
+                   "justifyContent": "space-between"},
             children=[
-            html.Span(spec["label"], style={"fontWeight": 600, "fontSize": "13px"}),
+            # Heading and its icon travel together; the value sits on the right.
+            html.Span([spec["label"], help_panel.info(_slider_tip(spec))],
+                      style={"display": "inline-flex", "alignItems": "center",
+                             "fontWeight": 600, "fontSize": "13px"}),
             html.Span(id={"type": ids.PARAM_VAL_TYPE, "key": spec["key"]},
-                      style={"float": "right", "fontVariantNumeric": "tabular-nums",
+                      style={"fontVariantNumeric": "tabular-nums",
                              "color": theme.ACCENT, "fontWeight": 600, "fontSize": "13px"}),
         ]),
         dcc.Slider(
@@ -47,8 +61,7 @@ def _slider_row(spec):
 
 def layout():
     return html.Div([
-        html.Div("PLOT DIMENSION", style={"fontSize": "11px", "fontWeight": 700,
-                                          "color": theme.MUTED, "letterSpacing": ".08em"}),
+        help_panel.section_label("PLOT DIMENSION", docs.CONTROLS["dim_mode"]),
         dcc.RadioItems(
             id=ids.DIM_MODE,
             options=[{"label": " 2D", "value": 2}, {"label": " 3D", "value": 3}],
@@ -57,15 +70,15 @@ def layout():
             style={"marginTop": "6px", "marginBottom": "12px"},
         ),
 
-        html.Div("DATASET", style={"fontSize": "11px", "fontWeight": 700,
-                                   "color": theme.MUTED, "letterSpacing": ".08em"}),
+        help_panel.section_label("DATASET", docs.CONTROLS["family"]),
         dcc.Dropdown(id=ids.FAMILY, options=_family_options(DEFAULT_DIM),
                      value=DEFAULT_FAMILY, clearable=False,
                      style={"marginTop": "6px", "marginBottom": "4px"}),
         html.Div(id=ids.FAMILY_DESC, style={"fontSize": "11px", "color": theme.MUTED,
                                             "marginBottom": "14px"}),
 
-        html.Div(id=ids.PARAM_CONTAINER),
+        help_panel.section_label("SHAPE PARAMETERS", docs.CONTROLS["params"]),
+        html.Div(id=ids.PARAM_CONTAINER, style={"marginTop": "10px"}),
     ])
 
 

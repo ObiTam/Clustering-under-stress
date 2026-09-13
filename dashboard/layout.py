@@ -6,7 +6,8 @@ Arranges markup pulled from the component modules; callbacks live with them.
 from dash import html
 
 import theme
-from components import clustering_controls, dataset_controls, metrics_panel, scatter_panel
+from components import (clustering_controls, dataset_controls, help_panel,
+                        metrics_panel, scatter_panel)
 
 
 def build():
@@ -14,6 +15,7 @@ def build():
         "fontFamily": theme.FONT, "background": theme.BG, "minHeight": "100vh",
         "color": theme.INK, "padding": "22px 26px",
     }, children=[
+        help_panel.overlay(),
         _header(),
         html.Div(style={"display": "grid", "gridTemplateColumns": "340px 1fr",
                         "gap": "18px", "alignItems": "start"}, children=[
@@ -25,11 +27,21 @@ def build():
 
 
 def _header():
-    return html.Div([
-        html.H1("Clustering Metrics Under Stress", style={"margin": "0", "fontSize": "24px", "letterSpacing": "-.3px"}),
-        html.Div("Interactive metric evaluation dashboard · reshape a dataset, recluster it, and watch the internal and external scores move.",
-                 style={"color": theme.MUTED, "fontSize": "13px", "marginTop": "4px"}),
-    ], style={"marginBottom": "18px"})
+    """Title block on the left, Help button on the right."""
+    return html.Div(style={"display": "flex", "alignItems": "flex-start",
+                           "justifyContent": "space-between", "gap": "18px",
+                           "marginBottom": "18px"}, children=[
+        html.Div([
+            html.H1("Clustering Metrics Under Stress",
+                    style={"margin": "0", "fontSize": "24px", "letterSpacing": "-.3px"}),
+            html.Div("Interactive metric evaluation dashboard · Reshape a dataset, "
+                     "Recluster it, and watch the internal and external scores move.",
+                     style={"color": theme.MUTED, "fontSize": "13px", "marginTop": "4px"}),
+            html.Div("Confused? Open the guide for a walkthrough of every control, algorithm and metric.",
+                     style={"color": theme.MUTED, "fontSize": "12px", "marginTop": "6px"}),
+        ]),
+        html.Div(help_panel.header_button(), style={"flex": "none", "paddingTop": "4px"}),
+    ])
 
 
 def _sidebar():
