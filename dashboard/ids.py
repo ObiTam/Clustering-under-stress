@@ -18,6 +18,9 @@ MIN_CLUSTER_SIZE = "min-cluster-size"
 VIEW_MODE = "view-mode"
 SCATTER = "scatter"
 SCATTER_CAPTION = "scatter-caption"
+SCATTER_PRED = "scatter-pred"            # second plot, used in side-by-side mode
+SCATTER_PRED_WRAP = "scatter-pred-wrap"
+SCATTER_GRID = "scatter-grid"
 
 # Help overlay (components/help_panel.py)
 HELP_OPEN = "help-open"
@@ -29,3 +32,6 @@ HELP_OVERLAY = "help-overlay"
 INTERNAL_TABLE = "internal-table"
 EXTERNAL_TABLE = "external-table"
 COMPARE_TABLE = "compare-table"
+WAIT_NOTE = "wait-note"
+WAIT_NOTE_CLOSE = "wait-note-close"
+WAIT_NOTE_DISMISSED = "wait-note-dismissed"  # localStorage-backed dcc.Store

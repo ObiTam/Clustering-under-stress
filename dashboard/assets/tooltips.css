@@ -82,7 +82,8 @@
     visibility: visible;
 }
 
-.help-backdrop[hidden] { display: none; }
+/* `hidden` must beat inline display styles (e.g. the flex wait notice). */
+[hidden] { display: none !important; }
 
 .help-backdrop {
     position: fixed;
@@ -154,3 +155,54 @@
 }
 
 .help-btn:hover { border-color: #4f46e5; background: #eef0fe; }
+
+/* ------------------------------------------------------------- responsive */
+/* Inline styles can't hold media queries, so the page grids live here. */
+.page { padding: 22px 26px; }
+
+.page-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+.sidebar { position: sticky; top: 16px; }
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+}
+
+.scatter-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.scatter-grid.split { grid-template-columns: 1fr 1fr; }
+
+/* Grid tracks otherwise grow to fit wide content instead of letting it scroll. */
+.page-grid > *,
+.metrics-grid > *,
+.scatter-grid > * { min-width: 0; }
+
+/* Tables keep their natural width and scroll sideways when the card is narrower. */
+.table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.table-scroll td,
+.table-scroll th { white-space: nowrap; }
+
+/* Tablets and narrow windows: stack sidebar above the plots and metrics. */
+@media (max-width: 1000px) {
+    .page-grid { grid-template-columns: 1fr; }
+    .sidebar { position: static; }
+    .metrics-grid { grid-template-columns: 1fr; }
+}
+
+/* Phones: true and predicted plots one above the other, tighter spacing. */
+@media (max-width: 700px) {
+    .page { padding: 14px 12px; }
+    .scatter-grid.split { grid-template-columns: 1fr; }
+    .help-backdrop { padding: 12px 8px; }
+    .help-sheet { padding: 18px 16px 22px; }
+}

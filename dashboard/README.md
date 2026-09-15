@@ -20,17 +20,20 @@ alternatively visit on [website](https://clustering-under-stress.onrender.com/)
 
 ```
 ┌────────────────────────┬───────────────────────────────────────────────┐
-│ SIDEBAR                │  Scatter plot (2D, or rotatable 3D)           │
-│  Plot dimension 2D/3D  │  coloured by TRUE or PREDICTED labels         │
-│  Dataset family        ├───────────────────────────┬───────────────────┤
-│  Family sliders        │  Internal metrics         │ External metrics  │
-│  Algorithm             │  ground truth vs algorithm│ ARI · NMI · noise │
-│  k / min cluster size  ├───────────────────────────┴───────────────────┤
-│  Scatter colouring     │  All six algorithms on the current dataset    │
+│ SIDEBAR                │  Colouring toggle: TRUE · PREDICTED · BOTH    │
+│  Plot dimension 2D/3D  │  Scatter plot(s) (2D, or rotatable 3D)        │
+│  Dataset family        ├───────────────────────────────────────────────┤
+│  Family sliders        │  "Please wait" note on update lag             │
+│  Algorithm             ├───────────────────────────┬───────────────────┤
+│  k / min cluster size  │  Internal metrics         │ External metrics  │
+│                        ├───────────────────────────┴───────────────────┤
+│                        │  All six algorithms on the current dataset    │
 └────────────────────────┴───────────────────────────────────────────────┘
 ```
 
-**Scatter panel** — the current dataset, coloured either by ground truth or by the selected algorithm's predictions. Noise (`-1`) is drawn as grey crosses. 3D families render as a rotatable Plotly scene.
+The layout is responsive (breakpoints in `assets/tooltips.css`). Below 1000px wide, the sidebar, plot and metric cards stack into one column, and below 700px the side-by-side plots stack too. Metric tables keep their natural width and scroll sideways inside their card rather than squashing.
+
+**Scatter panel** — the current dataset, coloured by ground truth, by the selected algorithm's predictions, or both side by side. The toggle is at the top of the plot card. Noise (`-1`) is drawn as grey crosses. 3D families render as a rotatable Plotly scene. Side by side draws two figures, so each update costs roughly twice the rendering time in the browser. With 3D data that means two WebGL scenes, which is the heaviest thing the page does.
 
 **Internal metrics** — Silhouette, Davies-Bouldin, Calinski-Harabasz, Dunn and DBCV, with an arrow marking the good direction. Crucially there are **two columns**: the score the algorithm's partition earns, and the score the *ground-truth labelling itself* earns on the same points. Where a method labels points as noise, values are shown as `excluding noise (including noise)`.
 
@@ -61,7 +64,7 @@ The algorithm dropdown also prints a one-line description and reference links fo
 | **Algorithm** | KMeans · Spectral · OPTICS · HDBSCAN · Agglomerative · GMM |
 | **Cluster count k** | Used by KMeans / Spectral / Agglomerative / GMM; resets to the family's natural count on dataset change |
 | **Min cluster size** | Used by OPTICS / HDBSCAN, which infer their own cluster count |
-| **Scatter colouring** | True vs predicted labels |
+| **Colour points by** (top of plot) | True labels · predicted labels · side by side |
 
 Only the field the chosen algorithm actually uses is enabled — the other greys out, so the
 UI can't imply a knob is in play when it isn't.

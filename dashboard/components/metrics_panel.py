@@ -31,6 +31,12 @@ def _header(cols):
                     for i, c in enumerate(cols)])
 
 
+def _scroll_table(rows):
+    """A full-width table that scrolls sideways when its card is too narrow."""
+    return html.Div(className="table-scroll", children=html.Table(
+        rows, style={"width": "100%", "borderCollapse": "collapse"}))
+
+
 def _metric_tip(name):
     """Full hover text for a metric, or None if it has no docs entry."""
     meta = docs.METRICS.get(name)
@@ -69,7 +75,7 @@ def internal_table(X, y_true, y_pred, algo):
             _cell(cc.format_metric_cell(gt[m]), textAlign="right", color=theme.MUTED),
             _cell(cc.format_metric_cell(pr[m]), textAlign="right", fontWeight=600),
         ]))
-    return html.Table(rows, style={"width": "100%", "borderCollapse": "collapse"})
+    return _scroll_table(rows)
 
 
 def external_table(y_true, y_pred, algo):
@@ -97,7 +103,7 @@ def external_table(y_true, y_pred, algo):
         _cell("Predicted noise %", textAlign="left", color=theme.MUTED),
         _cell(f'{ext["Pred Noise %"]:.1f}%', textAlign="right", color=theme.MUTED),
     ]))
-    return html.Table(rows, style={"width": "100%", "borderCollapse": "collapse"})
+    return _scroll_table(rows)
 
 
 def compare_table(family, params_key, k, mcs, y_true):
@@ -136,7 +142,11 @@ def compare_table(family, params_key, k, mcs, y_true):
     rows = [_header(cols)]
     for algo in cc.ALGORITHM_NAMES:
         d = data[algo]
-        cells = [_cell(algo, textAlign="left", fontWeight=600),
+        meta = docs.ALGORITHMS.get(algo)
+        name = algo if meta is None else html.Div(
+            [html.Span(algo), help_panel.info(meta["short"])],
+            style={"display": "flex", "alignItems": "center"})
+        cells = [_cell(name, textAlign="left", fontWeight=600),
                  _cell(str(d["kpred"]), textAlign="right", color=theme.MUTED)]
         for mk in metric_keys:
             txt = cc.format_metric_cell(d["res"][mk])
@@ -146,15 +156,35 @@ def compare_table(family, params_key, k, mcs, y_true):
                                color=theme.ACCENT if hi else theme.INK,
                                background="#eef0fe" if hi else None))
         rows.append(html.Tr(cells))
-    return html.Table(rows, style={"width": "100%", "borderCollapse": "collapse"})
+    return _scroll_table(rows)
 
 
 def layout():
     """The three metric cards, for the main column."""
     return html.Div(style={"display": "flex", "flexDirection": "column", "gap": "18px"},
                     children=[
-        html.Div(style={"display": "grid", "gridTemplateColumns": "1.35fr 1fr", "gap": "18px"},
+        # Dismissal is remembered in the browser's localStorage across reloads.
+        dcc.Store(id=ids.WAIT_NOTE_DISMISSED, storage_type="local"),
+        html.Div(id=ids.WAIT_NOTE,
+                 style={"background": "#fff8e6", "border": "1px solid #f3d9a4",
+                        "borderRadius": "10px", "padding": "9px 10px 9px 14px",
+                        "fontSize": "12px", "color": "#7a4b00", "lineHeight": "1.5",
+                        "display": "flex", "alignItems": "flex-start", "gap": "10px"},
                  children=[
+            html.Div([
+                html.Strong("Please wait for the numbers to update. "),
+                "The metrics are calculated separately from the plot above and usually "
+                "finish a few seconds after it. The bottom table refits all six "
+                "algorithms, so it is the slowest (Spectral and OPTICS especially, at "
+                "large sample sizes). A spinning dot means a table is still out of date.",
+            ], style={"flex": "1"}),
+            html.Button("×", id=ids.WAIT_NOTE_CLOSE, n_clicks=0, title="Dismiss",
+                        **{"aria-label": "Dismiss notice"},
+                        style={"flex": "none", "border": "none", "background": "none",
+                               "color": "#7a4b00", "fontSize": "18px", "lineHeight": "1",
+                               "cursor": "pointer", "padding": "0 4px"}),
+        ]),
+        html.Div(className="metrics-grid", children=[
             html.Div(style=theme.CARD, children=[
                 help_panel.label_with_info("Internal metrics",
                                            docs.CONTROLS["internal_table"],
@@ -162,7 +192,7 @@ def layout():
                 html.Div("Cluster quality from geometry alone — no ground truth used. "
                          "Ground-truth column is the score the true labelling itself earns.",
                          style={"fontSize": "11px", "color": theme.MUTED, "margin": "2px 0 10px"}),
-                html.Div(id=ids.INTERNAL_TABLE),
+                dcc.Loading(html.Div(id=ids.INTERNAL_TABLE), type="dot", color=theme.ACCENT),
                 html.Div(style={"display": "flex", "alignItems": "center",
                                 "fontSize": "10.5px", "color": theme.MUTED,
                                 "marginTop": "8px"}, children=[
@@ -177,7 +207,7 @@ def layout():
                                            size="14px", weight=700),
                 html.Div("Agreement between predicted and true labels.",
                          style={"fontSize": "11px", "color": theme.MUTED, "margin": "2px 0 10px"}),
-                html.Div(id=ids.EXTERNAL_TABLE),
+                dcc.Loading(html.Div(id=ids.EXTERNAL_TABLE), type="dot", color=theme.ACCENT),
             ]),
         ]),
         html.Div(style=theme.CARD, children=[
@@ -193,6 +223,19 @@ def layout():
 
 
 def register_callbacks(app):
+    # Clientside, so dismissing the notice never waits on the (busy) server.
+    app.clientside_callback(
+        "function(n) { return true; }",
+        Output(ids.WAIT_NOTE_DISMISSED, "data"),
+        Input(ids.WAIT_NOTE_CLOSE, "n_clicks"),
+        prevent_initial_call=True,
+    )
+    app.clientside_callback(
+        "function(dismissed) { return !!dismissed; }",
+        Output(ids.WAIT_NOTE, "hidden"),
+        Input(ids.WAIT_NOTE_DISMISSED, "data"),
+    )
+
     @app.callback(
         Output(ids.INTERNAL_TABLE, "children"),
         Output(ids.EXTERNAL_TABLE, "children"),

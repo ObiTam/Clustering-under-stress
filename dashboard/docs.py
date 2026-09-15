@@ -204,9 +204,11 @@ CONTROLS = {
                         "swallowed into the noise label; lower it and the methods "
                         "start splitting off fragments.",
     "view_mode": "Colours the scatter by the ground-truth labels or by the chosen "
-                 "algorithm's predictions. The metric tables always score the "
-                 "prediction, so this toggle is purely visual - flip between the two "
-                 "to see where an algorithm went wrong.",
+                 "algorithm's predictions, or shows both next to each other. The "
+                 "metric tables always score the prediction, so this toggle only "
+                 "changes the picture - compare the two to see where an algorithm "
+                 "went wrong. Side by side draws two plots, so it updates a little "
+                 "more slowly, especially for 3D datasets.",
     "internal_table": "Internal metrics judge a labelling on geometry alone, with no "
                       "access to the truth - the only kind available on real, "
                       "unlabelled data. The ground-truth column shows what the true "
@@ -248,9 +250,9 @@ QUICK_START = [
      "methods use the cluster count k; OPTICS and HDBSCAN use min cluster size "
      "instead, and the unused field greys itself out."),
     ("Compare truth against prediction",
-     "Flip the scatter colouring between true and predicted labels to see exactly "
-     "which points an algorithm misplaced. Grey crosses are points a method called "
-     "noise."),
+     "Use the toggle at the top of the plot to switch between true and predicted "
+     "labels, or pick Side by side to see both at once, and spot exactly which "
+     "points an algorithm misplaced. Grey crosses are points a method called noise."),
     ("Read the metrics against the ground-truth column",
      "In the internal table, the ground-truth column is what the correct labelling "
      "itself scores. If an algorithm scores higher than the truth does, that metric "

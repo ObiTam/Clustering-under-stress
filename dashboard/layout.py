@@ -11,14 +11,15 @@ from components import (clustering_controls, dataset_controls, help_panel,
 
 
 def build():
-    return html.Div(style={
+    # Grid columns and breakpoints live in assets/tooltips.css (.page, .page-grid),
+    # since media queries can't be written as inline styles.
+    return html.Div(className="page", style={
         "fontFamily": theme.FONT, "background": theme.BG, "minHeight": "100vh",
-        "color": theme.INK, "padding": "22px 26px",
+        "color": theme.INK,
     }, children=[
         help_panel.overlay(),
         _header(),
-        html.Div(style={"display": "grid", "gridTemplateColumns": "340px 1fr",
-                        "gap": "18px", "alignItems": "start"}, children=[
+        html.Div(className="page-grid", children=[
             _sidebar(),
             _main_column(),
         ]),
@@ -28,7 +29,7 @@ def build():
 
 def _header():
     """Title block on the left, Help button on the right."""
-    return html.Div(style={"display": "flex", "alignItems": "flex-start",
+    return html.Div(style={"display": "flex", "alignItems": "flex-start", "flexWrap": "wrap",
                            "justifyContent": "space-between", "gap": "18px",
                            "marginBottom": "18px"}, children=[
         html.Div([
@@ -45,11 +46,10 @@ def _header():
 
 
 def _sidebar():
-    return html.Div(style={**theme.CARD, "position": "sticky", "top": "16px"}, children=[
+    return html.Div(className="sidebar", style=theme.CARD, children=[
         dataset_controls.layout(),
         html.Hr(style={"border": "none", "borderTop": f"1px solid {theme.LINE}", "margin": "12px 0"}),
         clustering_controls.layout(),
-        scatter_panel.sidebar_controls(),
     ])
 
 
